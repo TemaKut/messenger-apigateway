@@ -23,10 +23,12 @@ func NewClient(ctx context.Context, addr string) (*Client, error) {
 		return nil, fmt.Errorf("error make client. %w", err)
 	}
 
+	conn.Request().Cookies()
+
 	return &Client{conn: conn}, nil
 }
 
-func (c *Client) Request(ctx context.Context, request *pb.Request) (*pb.Response, error) {
+func (c *Client) Request(ctx context.Context, request *pb.Request) (*pb.ServerMessageContainer, error) {
 	requestBytes, err := proto.Marshal(request)
 	if err != nil {
 		return nil, fmt.Errorf("error marshal request. %w", err)
@@ -42,13 +44,13 @@ func (c *Client) Request(ctx context.Context, request *pb.Request) (*pb.Response
 		return nil, fmt.Errorf("error receive response. %w", err)
 	}
 
-	var response pb.Response
+	var serverMessageContainer pb.ServerMessageContainer
 
-	if err := proto.Unmarshal(responseBytes, &response); err != nil {
-		return nil, fmt.Errorf("error unmarshal response. %w", err)
+	if err := proto.Unmarshal(responseBytes, &serverMessageContainer); err != nil {
+		return nil, fmt.Errorf("error unmarshal container. %w", err)
 	}
 
-	return &response, nil
+	return &serverMessageContainer, nil
 }
 
 func (c *Client) Close() {

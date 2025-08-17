@@ -46,7 +46,7 @@ func (s *Suite) TestUserRegister() {
 
 	for _, test := range tt {
 		s.Run(test.name, func() {
-			response, err := s.client.Request(s.T().Context(), &pb.Request{
+			serverMessage, err := s.client.Request(s.T().Context(), &pb.Request{
 				Id: uuid.New().String(),
 				Data: &pb.Request_UserRegister{
 					UserRegister: test.userRegisterRequest,
@@ -56,7 +56,7 @@ func (s *Suite) TestUserRegister() {
 				s.T().Fatal(fmt.Errorf("error user register userRegisterRequest. %w", err))
 			}
 
-			userRegisterResponse := response.GetSuccess().GetUserRegister()
+			userRegisterResponse := serverMessage.GetResponse().GetUserRegister()
 
 			if !s.Assert().NotNil(userRegisterResponse, "response is nil") {
 				return
@@ -80,7 +80,7 @@ func (s *Suite) TestUserRegister() {
 func (s *Suite) TestUserRegisterWithNotUniqueEmail() {
 	email := utils.RandomUserEmail()
 
-	response, err := s.client.Request(s.T().Context(), &pb.Request{
+	serverMessage, err := s.client.Request(s.T().Context(), &pb.Request{
 		Id: uuid.New().String(),
 		Data: &pb.Request_UserRegister{
 			UserRegister: &pb.UserRegisterRequest{
@@ -95,11 +95,11 @@ func (s *Suite) TestUserRegisterWithNotUniqueEmail() {
 		s.T().Fatal(fmt.Errorf("error user register userRegisterRequest. %w", err))
 	}
 
-	if !s.Assert().NotNil(response.GetSuccess().GetUserRegister()) {
+	if !s.Assert().NotNil(serverMessage.GetResponse().GetUserRegister()) {
 		return
 	}
 
-	responseSecond, err := s.client.Request(s.T().Context(), &pb.Request{
+	serverMessageSecond, err := s.client.Request(s.T().Context(), &pb.Request{
 		Id: uuid.New().String(),
 		Data: &pb.Request_UserRegister{
 			UserRegister: &pb.UserRegisterRequest{
@@ -114,7 +114,7 @@ func (s *Suite) TestUserRegisterWithNotUniqueEmail() {
 		s.T().Fatal(fmt.Errorf("error user register userRegisterRequest. %w", err))
 	}
 
-	if !s.Assert().Equal(pb.ErrorReason_ERROR_REASON_USER_EMAIL_ALREADY_EXISTS, responseSecond.GetError().GetReason()) {
+	if !s.Assert().Equal(pb.ErrorReason_ERROR_REASON_USER_EMAIL_ALREADY_EXISTS, serverMessageSecond.GetError().GetReason()) {
 		return
 	}
 }
@@ -189,7 +189,7 @@ func (s *Suite) TestUserRegisterValidationErrors() {
 
 	for _, test := range tt {
 		s.Run(test.name, func() {
-			response, err := s.client.Request(s.T().Context(), &pb.Request{
+			serverMessage, err := s.client.Request(s.T().Context(), &pb.Request{
 				Id: uuid.New().String(),
 				Data: &pb.Request_UserRegister{
 					UserRegister: test.userRegisterRequest,
@@ -199,7 +199,7 @@ func (s *Suite) TestUserRegisterValidationErrors() {
 				return
 			}
 
-			if !s.Assert().Equal(test.errorReason, response.GetError().GetReason()) {
+			if !s.Assert().Equal(test.errorReason, serverMessage.GetError().GetReason()) {
 				return
 			}
 		})

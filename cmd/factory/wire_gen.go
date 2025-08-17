@@ -11,6 +11,7 @@ import (
 	"github.com/TemaKut/messenger-apigateway/internal/app/config"
 	"github.com/TemaKut/messenger-apigateway/internal/app/handler/websocket"
 	"github.com/TemaKut/messenger-apigateway/internal/service/delegate"
+	"github.com/TemaKut/messenger-apigateway/internal/service/sessions"
 )
 
 // Injectors from wire.go:
@@ -24,13 +25,14 @@ func InitApp() (App, func(), error) {
 	if err != nil {
 		return App{}, nil, err
 	}
+	service := sessionssvc.NewService()
 	userAPIClient, cleanup, err := ProvideUserApiGrpcClient(configConfig, logger)
 	if err != nil {
 		return App{}, nil, err
 	}
 	adapter := auth.NewAdapter(userAPIClient)
-	service := delegatesvc.NewService(adapter)
-	handler := websocket.NewHandler(service, logger)
+	delegatesvcService := delegatesvc.NewService(adapter)
+	handler := websocket.NewHandler(service, delegatesvcService, logger)
 	httpServerProvider, err := ProvideHttpServerProvider(configConfig, handler)
 	if err != nil {
 		cleanup()
